@@ -1,6 +1,9 @@
 import { defineConfig } from 'vitest/config'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
+  plugins: [react(), tailwindcss()],
   // PGlite ships its own WASM/data files and must not be pre-bundled
   optimizeDeps: { exclude: ['@electric-sql/pglite'] },
   worker: { format: 'es' },

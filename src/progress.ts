@@ -14,6 +14,8 @@ interface State {
 
 let state: State = load()
 const listeners = new Set<() => void>()
+/** Bumped on every change, so UI frameworks can detect updates (e.g. useSyncExternalStore). */
+let version = 0
 
 function load(): State {
   try {
@@ -30,6 +32,7 @@ function save() {
 }
 
 function changed() {
+  version++
   save()
   listeners.forEach((l) => l())
 }
@@ -37,7 +40,12 @@ function changed() {
 export const progress = {
   onChange(fn: () => void) {
     listeners.add(fn)
-    return () => listeners.delete(fn)
+    return () => {
+      listeners.delete(fn)
+    }
+  },
+  get version() {
+    return version
   },
   isSolved: (id: string) => !!state.solved[id],
   markSolved(id: string) {

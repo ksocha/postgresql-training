@@ -1,0 +1,164 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color-scheme: light;
+    scroll-padding-top: 5rem;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-white text-zinc-800 dark:bg-zinc-950 dark:text-zinc-200;
+  }
+  ::selection {
+    @apply bg-blue-200 dark:bg-blue-500/40;
+  }
+  /* thin, theme-aware scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-zinc-300) transparent;
+  }
+  .dark * {
+    scrollbar-color: var(--color-zinc-700) transparent;
+  }
+}
+
+/* sidebar: show the scrollbar only while hovering */
+.sidebar-scroll {
+  scrollbar-color: transparent transparent;
+}
+.sidebar-scroll:hover {
+  scrollbar-color: var(--color-zinc-300) transparent;
+}
+.dark .sidebar-scroll:hover {
+  scrollbar-color: var(--color-zinc-700) transparent;
+}
+
+/* ---------- lesson text (used together with the PROSE class list in components/ui.tsx) ---------- */
+/* inline code: soft background, no backticks */
+.prose-course :where(code):not(:where(pre *)) {
+  @apply rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-[0.85em] font-normal text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200;
+}
+.prose-course :where(code):not(:where(pre *))::before,
+.prose-course :where(code):not(:where(pre *))::after {
+  content: none;
+}
+
+/* ---------- SQL syntax colours (CodeMirror + static code) ---------- */
+.sql-code,
+.cm-editor {
+  --tok-keyword: var(--color-violet-700);
+  --tok-string: var(--color-emerald-700);
+  --tok-number: var(--color-amber-700);
+  --tok-comment: var(--color-zinc-400);
+  --tok-type: var(--color-sky-700);
+  --tok-operator: var(--color-zinc-500);
+  --tok-name: inherit;
+}
+.dark .sql-code,
+.dark .cm-editor {
+  --tok-keyword: var(--color-violet-300);
+  --tok-string: var(--color-emerald-300);
+  --tok-number: var(--color-amber-300);
+  --tok-comment: var(--color-zinc-500);
+  --tok-type: var(--color-sky-300);
+  --tok-operator: var(--color-zinc-400);
+}
+.tok-keyword {
+  color: var(--tok-keyword);
+}
+.tok-string,
+.tok-string2 {
+  color: var(--tok-string);
+}
+.tok-number,
+.tok-bool,
+.tok-atom {
+  color: var(--tok-number);
+}
+.tok-comment {
+  color: var(--tok-comment);
+  font-style: italic;
+}
+.tok-typeName {
+  color: var(--tok-type);
+}
+.tok-operator,
+.tok-punctuation {
+  color: var(--tok-operator);
+}
+
+/* ---------- CodeMirror chrome ---------- */
+.cm-editor {
+  @apply bg-transparent text-[13.5px];
+}
+.cm-editor.cm-focused {
+  outline: none;
+}
+.cm-editor .cm-scroller {
+  @apply font-mono leading-relaxed;
+}
+.cm-editor .cm-content {
+  @apply py-3;
+}
+.cm-editor .cm-gutters {
+  @apply border-none bg-transparent text-zinc-400 dark:text-zinc-600;
+}
+.cm-editor .cm-lineNumbers .cm-gutterElement {
+  @apply pl-3 pr-2;
+}
+.cm-editor .cm-activeLine,
+.cm-editor .cm-activeLineGutter {
+  @apply bg-zinc-500/5;
+}
+.cm-editor:not(.cm-focused) .cm-activeLine,
+.cm-editor:not(.cm-focused) .cm-activeLineGutter {
+  background: transparent;
+}
+.cm-editor .cm-cursor {
+  @apply border-l-zinc-800 dark:border-l-zinc-200;
+}
+.cm-editor .cm-selectionBackground,
+.cm-editor.cm-focused .cm-selectionBackground {
+  @apply bg-blue-200/70! dark:bg-blue-500/30!;
+}
+.cm-editor .cm-matchingBracket {
+  @apply bg-zinc-500/15 outline-none;
+}
+.cm-editor .cm-foldGutter {
+  display: none !important;
+}
+.cm-tooltip.cm-tooltip-autocomplete {
+  @apply overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900;
+}
+.cm-tooltip.cm-tooltip-autocomplete > ul {
+  @apply font-mono text-[12.5px];
+}
+.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  @apply bg-blue-600 text-white;
+}
+.cm-editor .cm-placeholder {
+  @apply text-zinc-400 dark:text-zinc-600;
+}
+
+/* ---------- print (cheat sheet) ---------- */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+    color: black !important;
+  }
+}

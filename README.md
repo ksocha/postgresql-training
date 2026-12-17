@@ -52,10 +52,12 @@ content/
   page-views.ts             the generated 100k-row table for Module 5
 datasets/bookstore.sql      the sample database (generated, see below)
 scripts/gen-bookstore.mjs   deterministic generator for bookstore.sql
-src/                        the app (Vite + TypeScript, no framework)
+src/                        the app (Vite + React + Tailwind CSS, icons from Lucide)
   engine/                   PGlite in a Web Worker, with a timeout watchdog
-  checker.ts, compare.ts    exercise verification
-  ui/                       views: section, exercise, quiz, schema, cheat sheet…
+  checker.ts, compare.ts    exercise verification (framework-free, also used by the tests)
+  components/               editor, exercises, quiz, sandbox, schema diagram, UI primitives
+  pages/                    home, section, schema and cheat sheet pages
+  App.tsx                   layout: top bar, sidebar, schema drawer, routing
 tests/content.test.ts       content verification
 ```
 
