@@ -1,0 +1,13 @@
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  // PGlite ships its own WASM/data files and must not be pre-bundled
+  optimizeDeps: { exclude: ['@electric-sql/pglite'] },
+  worker: { format: 'es' },
+  // a local app: the main bundle (editor + all course content) is intentionally one chunk
+  build: { chunkSizeWarningLimit: 1500 },
+  test: {
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
+  },
+})
