@@ -1,6 +1,7 @@
 // React hooks around the app's small stores (progress, URL hash, theme).
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { progress } from './progress'
+import { local } from './storage'
 
 /** Re-renders the component whenever learner progress changes; returns the progress store. */
 export function useProgress() {
@@ -44,7 +45,7 @@ export function useTheme() {
     setTheme((t) => {
       const next = t === 'dark' ? 'light' : 'dark'
       document.documentElement.classList.toggle('dark', next === 'dark')
-      localStorage.setItem(THEME_KEY, next)
+      local.set(THEME_KEY, next)
       return next
     })
   }, [])
@@ -53,11 +54,11 @@ export function useTheme() {
 
 /** Persists a string in localStorage (used for sandbox SQL). */
 export function useStoredString(key: string, initial: string) {
-  const [value, setValue] = useState(() => localStorage.getItem(key) ?? initial)
+  const [value, setValue] = useState(() => local.get(key) ?? initial)
   const update = useCallback(
     (v: string) => {
       setValue(v)
-      localStorage.setItem(key, v)
+      local.set(key, v)
     },
     [key],
   )

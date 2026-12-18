@@ -1,4 +1,5 @@
 // Learner progress, persisted in localStorage.
+import { local } from './storage'
 import type { Section } from './types'
 
 const KEY = 'pg-course.progress.v1'
@@ -18,17 +19,11 @@ const listeners = new Set<() => void>()
 let version = 0
 
 function load(): State {
-  try {
-    const raw = localStorage.getItem(KEY)
-    if (raw) return { solved: {}, peeked: {}, quiz: {}, drafts: {}, ...JSON.parse(raw) }
-  } catch {
-    /* ignore */
-  }
-  return { solved: {}, peeked: {}, quiz: {}, drafts: {} }
+  return { solved: {}, peeked: {}, quiz: {}, drafts: {}, ...local.getJSON<Partial<State>>(KEY, {}) }
 }
 
 function save() {
-  localStorage.setItem(KEY, JSON.stringify(state))
+  local.setJSON(KEY, state)
 }
 
 function changed() {
