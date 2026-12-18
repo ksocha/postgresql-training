@@ -89,6 +89,45 @@ Transactions give four guarantees, known by the acronym **ACID**:
 
 About **isolation**: while your transaction is open, other sessions don't see your uncommitted changes, and by default (the *Read Committed* level) each of your statements sees data committed by others before it started. Stricter levels — `REPEATABLE READ` and `SERIALIZABLE` — exist for situations where that isn't enough. In this single-user browser setup you can't see two sessions at once, but on a real server you can try it by opening two `psql` windows.
 
+## Two sessions at once: the lost update
+
+On a real server, many sessions — say, two cashiers' apps — change data at the same time. Transactions alone don't protect you from every surprise. The classic one is the **lost update**: both apps read a value, compute a new one in application code, and write it back.
+
+| Step | Cashier A | Cashier B |
+|---|---|---|
+| 1 | reads Anna's balance: **100** | |
+| 2 | | reads Anna's balance: **100** |
+| 3 | app computes 100 − 30, writes `SET balance = 70` | |
+| 4 | | app computes 100 − 50, writes `SET balance = 50` |
+
+The final balance is 50, although 80 was spent: A's change was silently overwritten. Two common fixes:
+
+**1. Let the database do the arithmetic.** Compute the new value *in* the `UPDATE`, and put the business rule in `WHERE`:
+
+```sql
+UPDATE gift_cards
+SET balance = balance - 30
+WHERE card_id = 1 AND balance >= 30
+RETURNING card_id, balance;
+```
+
+An `UPDATE` locks the rows it changes until the transaction ends. If B's `UPDATE` reaches the same row, it **waits** for A to finish and then re-reads the row's new value — so `balance - 50` is computed from 70, not 100. If the `WHERE` no longer matches (not enough balance), the update simply affects 0 rows, which the application can check.
+
+**2. Lock the row when you read it.** When the logic really must happen in the application, read with `SELECT … FOR UPDATE` inside a transaction. Other sessions that try to update or lock that row wait until you `COMMIT`:
+
+```sql
+BEGIN;
+SELECT balance FROM gift_cards WHERE card_id = 1 FOR UPDATE;  -- the row is now locked
+-- … the application decides what to do …
+UPDATE gift_cards SET balance = balance - 30 WHERE card_id = 1;
+COMMIT;                                                       -- the lock is released
+SELECT * FROM gift_cards ORDER BY card_id;
+```
+
+A third option is the `SERIALIZABLE` isolation level: Postgres detects conflicting transactions and aborts one of them with error `40001`, and the application retries it.
+
+> **Deadlocks.** If transaction A locks row 1 and waits for row 2, while B holds row 2 and waits for row 1, neither can continue. Postgres detects this after about a second and aborts one of them (error `40P01`). Keep transactions **short**, and change rows in a consistent order (e.g. by id).
+
 ## Key takeaways
 
 - A transaction is all-or-nothing: `BEGIN; … COMMIT;` saves everything, `ROLLBACK;` undoes everything.
@@ -97,9 +136,13 @@ About **isolation**: while your transaction is open, other sessions don't see yo
 - An open transaction that's never committed is rolled back — don't forget `COMMIT`.
 - `SAVEPOINT name` / `ROLLBACK TO SAVEPOINT name` undo part of a transaction.
 - ACID: Atomicity, Consistency, Isolation, Durability.
+- Avoid lost updates: compute in SQL (`SET balance = balance - 30 WHERE … AND balance >= 30`), or lock rows you read with `SELECT … FOR UPDATE` inside a transaction.
+- Keep transactions short; concurrent transactions that lock rows in opposite order can deadlock.
 
 ## Read more
 
 - [Tutorial: Transactions](https://www.postgresql.org/docs/current/tutorial-transactions.html)
 - [BEGIN](https://www.postgresql.org/docs/current/sql-begin.html), [COMMIT](https://www.postgresql.org/docs/current/sql-commit.html), [ROLLBACK](https://www.postgresql.org/docs/current/sql-rollback.html), [SAVEPOINT](https://www.postgresql.org/docs/current/sql-savepoint.html)
+- [Explicit locking: row-level locks and deadlocks](https://www.postgresql.org/docs/current/explicit-locking.html)
+- [SELECT … FOR UPDATE](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE)
 - [Transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html)

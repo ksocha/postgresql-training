@@ -78,6 +78,19 @@ Remember the difference — it trips up everyone at first:
 SELECT title AS 'Book title' FROM books;
 ```
 
+### A quote inside a text value
+
+What if the text itself contains a single quote, like *It's*? Write the quote **twice**: inside a text value, `''` stands for one `'`.
+
+```sql
+SELECT 'It''s easy' AS doubled_quote,
+       'His Master''s Voice' AS title;
+```
+
+Postgres also has **dollar quoting**: everything between `$$` and `$$` is taken literally, quotes included — `$$It's easy$$`. You'll see it again when writing functions in Module 6.
+
+> **Never** build SQL by gluing user input into a string. A name like `O'Brien` breaks the query — and a malicious value can change what it does (*SQL injection*). Applications pass values separately, as *parameters*; the appendix shows how.
+
 ## SELECT without a table
 
 `FROM` is optional in PostgreSQL. Without it, `SELECT` simply evaluates expressions — handy as a calculator or to test functions:
@@ -102,6 +115,7 @@ If at least one side is a decimal number, you get a decimal result. You'll learn
 - The select list can contain **expressions**: arithmetic (`+ - * / %`) and text concatenation with `||`.
 - Use `AS alias` to name result columns. Aliases with spaces or capitals need **double quotes**: `AS "Full name"`.
 - `'single quotes'` = text value; `"double quotes"` = identifier (name).
+- A single quote inside a text value is written twice: `'It''s'`.
 - Unquoted names are lowercased: `TITLE` = `title`.
 - `integer / integer` → integer (`7 / 2` = `3`).
 

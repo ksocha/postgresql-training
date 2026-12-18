@@ -89,6 +89,26 @@ export default {
       check: { kind: 'result', ordered: true, matchColumnNames: true },
     },
     {
+      id: 'p2-cancelled-months',
+      title: 'Cancellations, month by month',
+      prompt:
+        'The owner wants to see whether cancellations are a trend. For **every month of 2024**, show `month` (the first day of the month, as a `date`) and `cancelled` (the number of cancelled orders that month). Months without cancellations must appear with **0**. Order by month.',
+      hints: [
+        'Start from `generate_series(\'2024-01-01\'::date, \'2024-12-01\'::date, interval \'1 month\') AS m`.',
+        '`LEFT JOIN orders o ON date_trunc(\'month\', o.order_date) = m AND o.status = \'cancelled\'` — the status filter belongs in `ON`.',
+        'Count `o.order_id`, not `*`, and select `m::date AS month`.',
+      ],
+      solution:
+        "SELECT m::date AS month, count(o.order_id) AS cancelled\nFROM generate_series('2024-01-01'::date, '2024-12-01'::date, interval '1 month') AS m\nLEFT JOIN orders o\n  ON date_trunc('month', o.order_date) = m\n AND o.status = 'cancelled'\nGROUP BY m\nORDER BY m;",
+      wrong: [
+        "SELECT m::date AS month, count(o.order_id) AS cancelled\nFROM generate_series('2024-01-01'::date, '2024-12-01'::date, interval '1 month') AS m\nLEFT JOIN orders o ON date_trunc('month', o.order_date) = m\nWHERE o.status = 'cancelled'\nGROUP BY m ORDER BY m;",
+        "SELECT m::date AS month, count(*) AS cancelled\nFROM generate_series('2024-01-01'::date, '2024-12-01'::date, interval '1 month') AS m\nLEFT JOIN orders o ON date_trunc('month', o.order_date) = m AND o.status = 'cancelled'\nGROUP BY m ORDER BY m;",
+        "SELECT date_trunc('month', order_date)::date AS month, count(*) AS cancelled\nFROM orders\nWHERE status = 'cancelled' AND order_date < '2025-01-01'\nGROUP BY 1 ORDER BY 1;",
+      ],
+      check: { kind: 'result', ordered: true },
+      explanation: 'The generated months guarantee one row per month; the `LEFT JOIN` attaches the matching orders, if any.',
+    },
+    {
       id: 'p2-fix-country',
       title: 'Inflated order counts',
       variant: 'fix',

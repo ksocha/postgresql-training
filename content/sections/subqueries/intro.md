@@ -129,6 +129,47 @@ WHERE NOT EXISTS (SELECT 1 FROM books b WHERE b.genre_id = g.genre_id);
 
 > **Rule of thumb:** prefer `NOT EXISTS` over `NOT IN (subquery)`. It's NULL-safe and usually just as fast.
 
+## ANY and ALL: comparing with every value
+
+`IN` checks for equality. To compare with `>`, `<` and friends against a whole list, add `ANY` (at least one value) or `ALL` (every value):
+
+```sql
+-- books more expensive than every Mystery book (genre 4)
+SELECT title, price
+FROM books
+WHERE price > ALL (SELECT price FROM books WHERE genre_id = 4)
+ORDER BY price;
+```
+
+| Expression | Means |
+|---|---|
+| `x = ANY (subquery)` | the same as `x IN (subquery)` |
+| `x > ANY (subquery)` | greater than **at least one** value (i.e. than the smallest) |
+| `x > ALL (subquery)` | greater than **every** value (i.e. than the largest) |
+| `x <> ALL (subquery)` | the same as `x NOT IN (subquery)` — with the same NULL trap |
+
+Two details: `x > ALL (…)` is **true** when the subquery returns no rows (there is nothing to be smaller than), and you'll meet `ANY` again with arrays: `'classic' = ANY (tags)`.
+
+## LATERAL: a subquery for each row
+
+A subquery in `FROM` normally can't see the other tables of the query. With **`LATERAL`**, it can refer to tables listed **before** it, and it is evaluated once for each of their rows. Think of it as a correlated subquery that may return **several rows and columns**. The classic use is "the top N of something for each row":
+
+```sql
+-- each customer's two most recent orders
+SELECT c.first_name, c.last_name, recent.order_id, recent.order_date
+FROM customers c
+CROSS JOIN LATERAL (
+  SELECT o.order_id, o.order_date
+  FROM orders o
+  WHERE o.customer_id = c.customer_id   -- refers to the outer table
+  ORDER BY o.order_date DESC
+  LIMIT 2
+) AS recent
+ORDER BY c.last_name, recent.order_date DESC;
+```
+
+`CROSS JOIN LATERAL` drops customers for whom the subquery returns nothing. To keep them (with NULLs), write `LEFT JOIN LATERAL (…) AS recent ON true`. In Module 6 you'll see window functions solve the same problem in another way.
+
 ## Key takeaways
 
 - A subquery is a `SELECT` in parentheses inside another statement.
@@ -138,9 +179,12 @@ WHERE NOT EXISTS (SELECT 1 FROM books b WHERE b.genre_id = g.genre_id);
 - A **correlated** subquery references columns of the outer query and is evaluated per outer row.
 - A subquery in `FROM` needs an alias — useful for aggregating aggregates.
 - Avoid `NOT IN (subquery)` when the subquery can return NULL; use `NOT EXISTS`.
+- `x > ALL (subquery)` compares with every value, `x > ANY (subquery)` with at least one; `= ANY` is `IN`, `<> ALL` is `NOT IN`.
+- `LATERAL` lets a subquery in `FROM` refer to earlier tables and runs it per row — ideal for "top N per row" (`CROSS JOIN LATERAL (… LIMIT n)`).
 
 ## Read more
 
 - [Subquery expressions: EXISTS, IN, ANY, ALL](https://www.postgresql.org/docs/current/functions-subquery.html)
 - [Scalar subqueries](https://www.postgresql.org/docs/current/sql-expressions.html#SQL-SYNTAX-SCALAR-SUBQUERIES)
+- [LATERAL subqueries](https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-LATERAL)
 - [Subqueries in FROM](https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-SUBQUERIES)

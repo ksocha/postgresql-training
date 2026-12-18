@@ -103,6 +103,42 @@ GROUP BY customer_id
 HAVING count(*) >= 5;
 ```
 
+## Subtotals and grand totals: ROLLUP
+
+Reports often need a **total row** under the groups. Instead of running a second query, write `GROUP BY ROLLUP (…)`:
+
+```sql
+SELECT country, count(*) AS customers
+FROM customers
+GROUP BY ROLLUP (country)
+ORDER BY country;
+```
+
+The last row has `country` = NULL and counts **all** customers. NULL is how a total row says *"all values of this column"*. Label it with `COALESCE`:
+
+```sql
+SELECT COALESCE(status, 'All statuses') AS status, count(*) AS orders
+FROM orders
+GROUP BY ROLLUP (status);
+```
+
+With several columns, `ROLLUP (a, b)` produces the normal groups, a **subtotal for each `a`**, and a grand total:
+
+```sql
+-- orders per year and status, with a subtotal per year and a grand total
+SELECT extract(year FROM order_date) AS year, status, count(*) AS orders
+FROM orders
+GROUP BY ROLLUP (extract(year FROM order_date), status)
+ORDER BY year, status;
+```
+
+Two relatives, for completeness:
+
+- `GROUP BY CUBE (a, b)` gives subtotals for **every combination**: per `a`, per `b`, and the grand total.
+- `GROUP BY GROUPING SETS ((a), (b), ())` lists exactly the groupings you want; `()` means "everything together".
+
+> **Watch out:** if the grouped column can itself be NULL (like `books.genre_id`), a real "no genre" group and the total row both show NULL. The function `GROUPING(col)` tells them apart: it returns `1` on rows where `col` was rolled up into a total, and `0` otherwise.
+
 ## The logical order of a query
 
 Now you know enough to see the full picture. A query is *written* in one order but *evaluated* in another:
@@ -127,10 +163,12 @@ This table explains a lot of the rules you've met: aliases can't be used in `WHE
 - `string_agg(col, ', ')` aggregates text values into one string.
 - NULLs form one group together.
 - `WHERE` filters rows before grouping; `HAVING` filters groups after aggregating.
+- `GROUP BY ROLLUP (a, b)` adds subtotal rows per `a` and a grand-total row; rolled-up columns show NULL there (label them with `COALESCE`). `CUBE` and `GROUPING SETS` give other combinations.
 - Logical order: FROM → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT.
 
 ## Read more
 
 - [Tutorial: Aggregate Functions (GROUP BY, HAVING)](https://www.postgresql.org/docs/current/tutorial-agg.html)
 - [The GROUP BY and HAVING clauses](https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-GROUP)
+- [GROUPING SETS, CUBE and ROLLUP](https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-GROUPING-SETS)
 - [string_agg and other aggregates](https://www.postgresql.org/docs/current/functions-aggregate.html)

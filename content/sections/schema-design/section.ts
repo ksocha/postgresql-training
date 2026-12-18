@@ -15,6 +15,15 @@ export default {
       ],
     },
     {
+      id: 'design-q-2nf',
+      question: 'An `enrollments` table has the primary key `(student_id, course_id)` and the columns `enrolled_on` and `course_title`. Which normal form does `course_title` break?',
+      options: [
+        { text: 'First normal form.', why: 'Every cell holds a single value, so 1NF is fine.' },
+        { text: 'Second normal form.', correct: true, why: 'Right — `course_title` depends only on `course_id`, which is just part of the composite key. It belongs in `courses`. (`enrolled_on` is fine: it describes the pair.)' },
+        { text: 'Third normal form.', why: '3NF is about a column depending on another non-key column. Here `course_title` depends on part of the key, which is the 2NF rule.' },
+      ],
+    },
+    {
       id: 'design-q2',
       question: 'Students can enroll in many courses, and courses have many students. How do you model this?',
       options: [

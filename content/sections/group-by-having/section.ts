@@ -6,7 +6,7 @@ export default {
   quiz: [
     {
       id: 'group-q1',
-      question: 'How many rows does this return? (Hint: count the distinct statuses.)',
+      question: 'The `orders` table has 64 orders; each has one of the statuses `pending`, `shipped`, `delivered` or `cancelled`. How many rows does this return?',
       code: 'SELECT status, count(*)\nFROM orders\nGROUP BY status;',
       runCode: true,
       verify: { rows: 4 },
@@ -85,6 +85,20 @@ export default {
         "SELECT customer_id, count(*) AS orders\nFROM orders\nWHERE status <> 'cancelled'\nGROUP BY customer_id\nHAVING count(*) >= 4\nORDER BY customer_id;",
       wrong: ['SELECT customer_id, count(*) AS orders FROM orders GROUP BY customer_id HAVING count(*) >= 4 ORDER BY customer_id;'],
       check: { kind: 'result', ordered: true, matchColumnNames: true },
+    },
+    {
+      id: 'group-rollup-status',
+      title: 'A total row',
+      prompt:
+        'Count orders per `status` (columns `status` and `orders`) and add a **total row** whose `status` reads **`All`**. Use a single query.',
+      hints: ['`GROUP BY ROLLUP (status)` adds the total row; its `status` is NULL.', 'Replace that NULL with `COALESCE(status, \'All\')`.'],
+      solution: "SELECT COALESCE(status, 'All') AS status, count(*) AS orders\nFROM orders\nGROUP BY ROLLUP (status);",
+      wrong: [
+        'SELECT status, count(*) AS orders FROM orders GROUP BY status;',
+        'SELECT status, count(*) AS orders FROM orders GROUP BY ROLLUP (status);',
+      ],
+      check: { kind: 'result' },
+      explanation: 'The total row is computed by the same query, so it always matches the groups above it. `UNION ALL` with a separate total query would also work, but scans the table twice.',
     },
     {
       id: 'group-fix-titles',

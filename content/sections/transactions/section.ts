@@ -41,6 +41,15 @@ export default {
       ],
     },
     {
+      id: 'tx-q-lost-update',
+      question: 'Two apps read a gift card’s balance (100) at the same moment. One writes `SET balance = 70`, the other `SET balance = 50`. What is the final balance?',
+      options: [
+        { text: '20 — Postgres combines both changes.', why: 'Postgres only sees two statements that each set a fixed value; it can’t know they were meant as subtractions.' },
+        { text: '50 or 70, whichever runs last — the other change is lost.', correct: true, why: 'Right — this is the *lost update*. `SET balance = balance - 30` (or `SELECT … FOR UPDATE`) prevents it.' },
+        { text: 'The second statement fails with an error.', why: 'In the default Read Committed level, the second UPDATE waits for the first to commit and then simply overwrites the value.' },
+      ],
+    },
+    {
       id: 'tx-q3',
       question: 'You run `BEGIN; DELETE FROM gift_cards;` and close the connection without COMMIT. What happens?',
       options: [
@@ -51,6 +60,18 @@ export default {
     },
   ],
   exercises: [
+    {
+      id: 'tx-atomic-redeem',
+      title: 'Redeem safely',
+      prompt:
+        'Customers want to spend **30.00** from gift cards **1** and **3**. Write a **single `UPDATE`** that takes 30.00 from each of these cards **that has enough balance**, and leaves the others unchanged — without an error. Compute the new balance in SQL (`balance - 30`), so that concurrent redemptions can’t overwrite each other.',
+      hints: ['`SET balance = balance - 30` does the arithmetic inside the database.', 'Put the rule in `WHERE`: `WHERE card_id IN (1, 3) AND balance >= 30`.'],
+      solution: 'UPDATE gift_cards\nSET balance = balance - 30\nWHERE card_id IN (1, 3) AND balance >= 30;',
+      wrong: ['UPDATE gift_cards SET balance = balance - 30 WHERE card_id IN (1, 3);', 'UPDATE gift_cards SET balance = 70 WHERE card_id = 1;'],
+      requires: [{ pattern: 'balance\\s*-\\s*30', message: 'Compute the new balance from the current one: `SET balance = balance - 30`.' }],
+      check: { kind: 'state', queries: [cards, log] },
+      explanation: 'Card 3 has a balance of 0, so the `WHERE` skips it — the statement updates 1 row instead of failing on the CHECK constraint. In an application, the row count (or `RETURNING`) tells you which cards were charged.',
+    },
     {
       id: 'tx-transfer',
       title: 'Transfer between cards',

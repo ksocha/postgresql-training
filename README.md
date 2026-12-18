@@ -23,7 +23,7 @@ npm run preview    # serve the production build
 
 ## What's inside
 
-- **6 modules: 27 lessons and 6 projects**, from `SELECT` to window functions, JSONB and triggers, plus an optional appendix on installing PostgreSQL locally.
+- **6 modules: 28 lessons and 6 projects**, from `SELECT` to window functions, JSONB and triggers, plus an optional appendix on installing PostgreSQL locally.
 - Each section contains an **introduction** with runnable examples, a **quiz** (some questions ask you to predict a query's output and then run it), **exercises** with hints and automatic checking (including *fix-the-bug* tasks), **key takeaways**, links to the official docs, and a **sandbox**.
 - Each module ends with a **project**: a multi-step scenario that combines its topics.
 - A **schema diagram** of the sample bookstore database (`#/schema`, or the *Schema* button) and a printable **cheat sheet** (`#/cheatsheet`).

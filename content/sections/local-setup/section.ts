@@ -23,6 +23,15 @@ export default {
         { text: '`DESCRIBE orders;`', why: 'That’s MySQL syntax; PostgreSQL uses the psql meta-command `\\d`.' },
       ],
     },
+    {
+      id: 'setup-q-injection',
+      question: 'Your app looks up a customer by an email typed into a form. Which way of running the query is safe?',
+      options: [
+        { text: "Build the SQL with string concatenation, after replacing every `'` in the input with `''`.", why: 'Hand-made escaping is easy to get wrong and has been bypassed many times. Let the driver send the value separately instead.' },
+        { text: '`pool.query("SELECT * FROM customers WHERE email = $1", [email])`', correct: true, why: 'Right — the value travels separately from the SQL text, so it can never change the query.' },
+        { text: 'Concatenation is fine as long as the app connects as a superuser.', why: 'That makes it worse: an injected statement could then do anything, including dropping tables.' },
+      ],
+    },
   ],
   exercises: [],
 } satisfies SectionDef

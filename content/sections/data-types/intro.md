@@ -5,7 +5,7 @@ Every column and every value in PostgreSQL has a **data type**. The type decides
 | Type | What it stores | Notes |
 |---|---|---|
 | `smallint`, `integer` (`int`), `bigint` | whole numbers | 2, 4 and 8 bytes. `integer` goes up to about 2.1 billion |
-| `numeric(p, s)` (`decimal`) | exact decimal numbers | `p` total digits, `s` after the decimal point. **Use for money.** |
+| `numeric(p, s)` (`decimal`) | exact decimal numbers | `p` total digits, `s` after the decimal point. Slower than integers |
 | `real`, `double precision` | approximate floating-point numbers | fast, but inexact |
 
 The bookstore stores prices as `numeric(6,2)`: up to 6 digits, 2 of them after the point (so up to 9999.99).
@@ -17,7 +17,16 @@ SELECT 0.1::double precision + 0.2::double precision AS floating,
        0.1::numeric + 0.2::numeric AS exact;
 ```
 
-That tiny error is unacceptable for money, so **use `numeric` for amounts of money** and other values that must be exact.
+That tiny error is unacceptable for money. **Never store money in `real` or `double precision`.** There are two exact designs, and both are common:
+
+| Design | Example column | Strengths | Watch out for |
+|---|---|---|---|
+| `numeric(p, s)` | `price numeric(10,2)` holding `19.99` | readable values; SQL arithmetic and `round()` work directly; can hold fractions of a cent (tax rates, fuel prices like `1.239`) | slower than integers; many app languages have no exact decimal type, so the driver hands you a string or a float |
+| an integer in the smallest unit | `price_cents bigint` holding `1999` | fast; maps exactly to integers in any language; common in payment APIs and ledgers | you convert for display (`price_cents / 100.0`); the number of decimals depends on the currency (JPY has 0, KWD has 3); division and percentages need explicit rounding rules |
+
+The bookstore uses `numeric(6,2)`, which keeps the examples readable. In a system that moves real money, integer minor units are an equally good choice, as long as the whole codebase agrees on the unit.
+
+PostgreSQL also has a `money` type, but how it formats and reads values depends on the `lc_monetary` setting and it holds no currency code, so it is usually avoided.
 
 Integers have limits too — overflow is an error, not a silent wraparound:
 
@@ -119,19 +128,47 @@ The function `pg_typeof()` tells you the type of any expression — handy when e
 SELECT pg_typeof(42), pg_typeof(42.0), pg_typeof('2025-01-01'::date), pg_typeof(now());
 ```
 
+## A few more types you'll meet
+
+**`uuid`** — a 128-bit identifier written as 32 hex digits, like `a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11`. UUIDs are unique without asking a central counter, so applications can generate them anywhere, and they don't reveal how many rows exist. `gen_random_uuid()` makes a random one; `uuidv7()` (PostgreSQL 18+) makes one that starts with a timestamp, so new values sort roughly in creation order — friendlier for indexes.
+
+```sql
+SELECT gen_random_uuid() AS random_id, uuidv7() AS time_ordered_id;
+```
+
+**Enums** — a type with a fixed list of allowed values, which you define yourself with `CREATE TYPE`. The values sort in the order you declared them, not alphabetically:
+
+```sql
+CREATE TYPE priority AS ENUM ('low', 'normal', 'high');
+
+SELECT 'high'::priority > 'low'::priority AS high_beats_low,
+       'normal'::priority < 'high'::priority AS normal_below_high;
+```
+
+```sql
+-- fails on purpose: 'urgent' isn't one of the allowed values
+CREATE TYPE priority AS ENUM ('low', 'normal', 'high');
+SELECT 'urgent'::priority;
+```
+
+You can add values later (`ALTER TYPE priority ADD VALUE 'urgent';`), but not easily remove them. That's why many schemas — including the bookstore's `orders.status` — use plain `text` with a `CHECK` constraint instead, which is easier to change. Both are fine choices.
+
+**Arrays and `jsonb`** hold several values in one column; they get a section of their own in Module 6.
+
 ## A note on literals
 
 Notice that `'2025-01-01'` and `'42'` are *text literals* that Postgres converts to the needed type automatically when the context makes it clear — `WHERE order_date >= '2025-01-01'` compares with a date, so the literal is read as a date. When the context is ambiguous, add an explicit cast.
 
 ## Key takeaways
 
-- Integers: `smallint`, `integer`, `bigint`. Exact decimals: `numeric(p, s)` — **use for money**. `real` / `double precision` are approximate.
+- Integers: `smallint`, `integer`, `bigint`. Exact decimals: `numeric(p, s)`. `real` / `double precision` are approximate, so **never use them for money**: store money as `numeric` or as an integer count of cents.
 - Text: `text` (any length) or `varchar(n)` (with a limit).
 - `boolean`: `true`/`false`, displayed as `t`/`f`.
 - Dates and times: `date`, `time`, `timestamp`, `timestamptz`, `interval`. Write dates as `'YYYY-MM-DD'`.
 - `date - date` = days (integer); `date + n` = n days later; `+ interval '1 month'` for calendar units.
 - Cast with `CAST(x AS type)` or `x::type`. Casting to `integer` rounds. Invalid casts are errors.
 - `pg_typeof(expr)` shows an expression's type.
+- `uuid` for globally unique ids (`gen_random_uuid()`, `uuidv7()`); `CREATE TYPE name AS ENUM (…)` for a fixed list of values (or `text` + `CHECK`).
 
 ## Read more
 
@@ -139,4 +176,6 @@ Notice that `'2025-01-01'` and `'42'` are *text literals* that Postgres converts
 - [Numeric types](https://www.postgresql.org/docs/current/datatype-numeric.html)
 - [Character types](https://www.postgresql.org/docs/current/datatype-character.html)
 - [Date/time types](https://www.postgresql.org/docs/current/datatype-datetime.html)
+- [UUID type](https://www.postgresql.org/docs/current/datatype-uuid.html)
+- [Enumerated types](https://www.postgresql.org/docs/current/datatype-enum.html)
 - [Type casts](https://www.postgresql.org/docs/current/sql-expressions.html#SQL-SYNTAX-TYPE-CASTS)

@@ -24,10 +24,12 @@ The cure is to split the data so that **each fact is stored exactly once**. That
 Database theory defines a series of *normal forms*. For practical work, the first three cover most of what matters:
 
 1. **First normal form (1NF)** — every cell holds **one value**. No comma-separated lists like `'Emma, Solaris'` in one column, no repeating columns like `book1, book2, book3`. Use a separate table with one row per item instead.
-2. **Second normal form (2NF)** — every non-key column depends on the **whole** key. In `order_items (order_id, book_id, quantity, book_title)`, `book_title` depends only on `book_id` — it belongs in `books`.
+2. **Second normal form (2NF)** — every non-key column depends on the **whole** key. This only matters when the primary key has **several columns**: a table with a single-column key that is in 1NF is automatically in 2NF. In `order_items`, the key is the pair `(order_id, book_id)`. If it also had a `book_title` column, that title would depend only on `book_id` — half of the key — so it belongs in `books`.
 3. **Third normal form (3NF)** — non-key columns depend **only on the key**, not on other non-key columns. In `books (book_id, author_id, author_country)`, `author_country` depends on `author_id` — it belongs in `authors`.
 
 A memorable summary: *every non-key column must describe the key, the whole key, and nothing but the key.*
+
+There are stricter forms too — Boyce–Codd normal form (BCNF), 4NF and 5NF — which deal with rarer kinds of dependencies. In practice, **3NF is the usual target**: a schema in 3NF is almost always in BCNF as well, and the higher forms seldom change a real design.
 
 The bookstore database is normalized: customer data lives in `customers`, book data in `books`, and `orders` / `order_items` only store **ids** that point to them.
 
@@ -99,7 +101,7 @@ Normalization is the default. Occasionally you deliberately store a derived or c
 ## Key takeaways
 
 - Store each fact **once**; redundancy leads to update, insert and delete anomalies.
-- 1NF: one value per cell. 2NF/3NF: non-key columns depend on the key, the whole key, and nothing but the key.
+- 1NF: one value per cell. 2NF/3NF: non-key columns depend on the key, the whole key (this matters for multi-column keys), and nothing but the key. 3NF is the usual practical target.
 - 1:N → foreign key on the "many" side. N:M → junction table with two foreign keys and a composite primary key.
 - 1:1 → foreign key + `UNIQUE` (or extra columns in the same table).
 - Use a surrogate primary key plus `UNIQUE` on natural keys.

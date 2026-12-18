@@ -43,11 +43,23 @@ FROM authors;
 | `abs(-5)` | `5` |
 | `power(2, 10)` | `1024` |
 | `random()` | a random value between 0 and 1 |
+| `greatest(3, 7, 5)` / `least(3, 7, 5)` | `7` / `3`: the largest / smallest of the arguments |
 
 ```sql
 SELECT title, price, round(price * 0.85, 2) AS sale_price, ceil(price) AS rounded_up
 FROM books;
 ```
+
+`greatest` and `least` compare **values in one row** (unlike `max` and `min`, which you'll meet with aggregates, and which work down a column). Together they clamp a value into a range:
+
+```sql
+-- a 10% discount, but at least 1.00 and at most 2.00
+SELECT title, price,
+       least(greatest(price * 0.10, 1.00), 2.00) AS discount
+FROM books;
+```
+
+They skip NULL arguments; the result is NULL only if all arguments are NULL.
 
 ## Date and time functions
 
@@ -72,6 +84,22 @@ LIMIT 5;
 ```
 
 `extract` and `date_trunc` will be essential later for monthly reports. Common `to_char` patterns: `YYYY` year, `MM` month number, `Mon`/`Month` month name, `DD` day, `HH24:MI` time.
+
+### Generating rows: generate_series
+
+`generate_series` is a function that returns **many rows**, so it goes in `FROM`, like a table. It produces numbers, or dates with a step:
+
+```sql
+SELECT n FROM generate_series(1, 5) AS n;
+```
+
+```sql
+-- the first day of every month in 2024
+SELECT month::date AS month
+FROM generate_series('2024-01-01'::date, '2024-12-01'::date, interval '1 month') AS month;
+```
+
+This is the trick for reports without gaps: a month with no orders doesn't appear in `orders`, but it does appear in `generate_series`. In Project 2 you'll join the two to show such months with zero.
 
 ## CASE — conditional values
 
@@ -129,14 +157,17 @@ Don't memorise everything — learn where to look. The [Functions and Operators]
 - Call functions anywhere an expression is allowed; nest them freely.
 - Text: `lower`, `upper`, `length`, `left`, `right`, `substring`, `replace`, `trim`, `split_part`, `concat_ws`.
 - `||` with NULL gives NULL; `concat()` / `concat_ws()` skip NULLs.
-- Math: `round(x, n)`, `trunc`, `ceil`, `floor`, `abs`.
+- Math: `round(x, n)`, `trunc`, `ceil`, `floor`, `abs`; `greatest(a, b, …)` / `least(a, b, …)` pick the largest / smallest value in a row.
 - Dates: `current_date`, `now()`, `extract(part from d)`, `date_trunc('month', d)`, `age()`, `to_char(d, 'YYYY-MM')`.
+- `generate_series(start, stop[, step])` produces rows of numbers or dates — use it in `FROM`.
 - `CASE WHEN … THEN … ELSE … END` — first true condition wins; no `ELSE` → NULL.
 
 ## Read more
 
 - [String functions](https://www.postgresql.org/docs/current/functions-string.html)
 - [Mathematical functions](https://www.postgresql.org/docs/current/functions-math.html)
+- [greatest and least](https://www.postgresql.org/docs/current/functions-conditional.html#FUNCTIONS-GREATEST-LEAST)
+- [Set-returning functions (generate_series)](https://www.postgresql.org/docs/current/functions-srf.html)
 - [Date/time functions (extract, date_trunc, age)](https://www.postgresql.org/docs/current/functions-datetime.html)
 - [Formatting functions (to_char)](https://www.postgresql.org/docs/current/functions-formatting.html)
 - [Conditional expressions: CASE, COALESCE, NULLIF](https://www.postgresql.org/docs/current/functions-conditional.html)

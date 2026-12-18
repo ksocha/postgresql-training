@@ -1,5 +1,5 @@
 import type { SectionDef } from '../../../src/types'
-import { columnsOf, primaryKeyOf, tablesList } from '../../checks'
+import { columnsOf, primaryKeyOf, probe, tablesList } from '../../checks'
 
 export default {
   title: 'Creating and changing tables',
@@ -61,6 +61,36 @@ export default {
         'CREATE TABLE newsletter_signups (\n  signup_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  email text NOT NULL,\n  confirmed boolean NOT NULL DEFAULT true,\n  signed_up_on date NOT NULL DEFAULT current_date\n);',
       ],
       check: { kind: 'state', queries: [columnsOf('newsletter_signups'), primaryKeyOf('newsletter_signups')] },
+    },
+    {
+      id: 'ddl-generated-vat',
+      title: 'A uuid key and a computed column',
+      prompt:
+        'Create a table **`shop_items`**:\n\n| column | type | rules |\n|---|---|---|\n| `item_id` | `uuid` | primary key, generated automatically with `gen_random_uuid()` |\n| `name` | `text` | required |\n| `price` | `numeric(8,2)` | required |\n| `vat` | `numeric(8,2)` | **generated**: 23% of `price`, rounded to 2 decimals |\n\nInserting just a name and a price should fill in both `item_id` and `vat`.',
+      hints: [
+        '`item_id uuid PRIMARY KEY DEFAULT gen_random_uuid()`',
+        '`vat numeric(8,2) GENERATED ALWAYS AS (round(price * 0.23, 2)) STORED`',
+      ],
+      solution:
+        'CREATE TABLE shop_items (\n  item_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),\n  name    text NOT NULL,\n  price   numeric(8,2) NOT NULL,\n  vat     numeric(8,2) GENERATED ALWAYS AS (round(price * 0.23, 2)) STORED\n);',
+      wrong: [
+        'CREATE TABLE shop_items (\n  item_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),\n  name text NOT NULL,\n  price numeric(8,2) NOT NULL,\n  vat numeric(8,2)\n);',
+        'CREATE TABLE shop_items (\n  item_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  name text NOT NULL,\n  price numeric(8,2) NOT NULL,\n  vat numeric(8,2) GENERATED ALWAYS AS (round(price * 0.23, 2)) STORED\n);',
+      ],
+      check: {
+        kind: 'state',
+        queries: [
+          columnsOf('shop_items'),
+          primaryKeyOf('shop_items'),
+          {
+            label: 'what new rows get',
+            sql: "INSERT INTO shop_items (name, price) VALUES ('Pen', 10.00), ('Lamp', 49.99);\nSELECT name, price, vat, item_id IS NOT NULL AS has_id FROM shop_items ORDER BY name",
+            ordered: true,
+          },
+          probe('writing vat by hand', ["INSERT INTO shop_items (name, price, vat) VALUES ('Mug', 5.00, 1.00)"]),
+        ],
+      },
+      explanation: 'With `STORED`, `vat` is computed on every insert and update. Leaving `STORED` out gives a virtual column (PostgreSQL 18+), which behaves the same when you query it.',
     },
     {
       id: 'ddl-alter-books',

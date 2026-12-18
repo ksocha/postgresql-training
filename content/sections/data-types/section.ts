@@ -6,11 +6,20 @@ export default {
   quiz: [
     {
       id: 'types-q1',
-      question: 'You are storing product prices. Which type is the best choice?',
+      question: 'You are storing product prices. Which type is the **wrong** choice?',
       options: [
-        { text: '`double precision`', why: 'Floating-point numbers are approximate — `0.1 + 0.2` isn’t exactly `0.3`. Not good for money.' },
-        { text: '`numeric(10, 2)`', correct: true, why: 'Yes — `numeric` is exact, and `(10, 2)` allows up to 8 digits before and 2 after the decimal point.' },
-        { text: '`integer`', why: 'Integers can’t hold cents — unless you store prices *in cents*, which is a valid but different design.' },
+        { text: '`double precision`', correct: true, why: 'Right. Floating-point numbers are approximate (`0.1 + 0.2` isn’t exactly `0.3`), so rounding errors creep into totals. Never use them for money.' },
+        { text: '`numeric(10, 2)`', why: 'This one is fine: `numeric` is exact, and `(10, 2)` allows up to 8 digits before and 2 after the decimal point.' },
+        { text: '`bigint`, storing the price in cents', why: 'This one is fine too: integers are exact, and storing the smallest currency unit (1999 for 19.99) is a common design in payment systems.' },
+      ],
+    },
+    {
+      id: 'types-q-uuid',
+      question: 'Why would a table use `uuid` primary keys instead of an identity `integer`?',
+      options: [
+        { text: 'UUIDs are smaller and faster to compare.', why: 'The opposite: a `uuid` takes 16 bytes, an `integer` 4. Identity integers are the more compact choice.' },
+        { text: 'An application can generate a unique id itself, before talking to the database, and ids don’t reveal how many rows exist.', correct: true, why: 'Right — that’s the main reason. Identity integers are simpler and smaller; UUIDs shine when ids are created in many places or are visible to users.' },
+        { text: 'UUIDs are always sorted by creation time.', why: 'Only time-based versions like `uuidv7()` are. `gen_random_uuid()` values are completely random.' },
       ],
     },
     {

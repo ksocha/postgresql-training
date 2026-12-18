@@ -39,7 +39,7 @@ export const MODULES: ModuleSpec[] = [
   },
   {
     title: 'Module 4 — Building and changing data',
-    description: 'Create tables with constraints, change data safely and design schemas.',
+    description: 'Create tables with constraints, change data safely, design schemas and control who can access them.',
     sections: [
       'creating-tables',
       'constraints',
@@ -48,6 +48,7 @@ export const MODULES: ModuleSpec[] = [
       'upsert',
       'transactions',
       'schema-design',
+      'roles-schemas',
       'project-library-system',
     ],
   },

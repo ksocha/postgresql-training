@@ -40,7 +40,7 @@ export default {
       id: 'select-title-year',
       title: 'Pick columns',
       prompt: 'List the **title** and the **published year** of every book (in that column order).',
-      hints: ['Look at the `books` table in the 🗺️ Schema. The year column is called `published_year`.', 'Separate the columns with a comma.'],
+      hints: ['Look at the `books` table in the **Schema** view (top bar). The year column is called `published_year`.', 'Separate the columns with a comma.'],
       solution: 'SELECT title, published_year FROM books;',
       wrong: ['SELECT published_year, title FROM books;', 'SELECT * FROM books;'],
       check: { kind: 'result' },

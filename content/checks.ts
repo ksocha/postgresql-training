@@ -66,3 +66,40 @@ FROM unnest(ARRAY[${statements.map((s) => `'${s.replace(/'/g, "''")}'`).join(', 
 ORDER BY s.ord`,
   ordered: true,
 })
+
+/** What a role may do with each table in `public` (includes privileges inherited from group roles). */
+export const privilegesOf = (role: string) => ({
+  label: `the table privileges of "${role}"`,
+  sql: `RESET ROLE;
+SELECT c.relname AS table_name,
+       has_table_privilege('${role}', c.oid, 'SELECT') AS can_select,
+       has_table_privilege('${role}', c.oid, 'INSERT') AS can_insert,
+       has_table_privilege('${role}', c.oid, 'UPDATE') AS can_update,
+       has_table_privilege('${role}', c.oid, 'DELETE') AS can_delete
+FROM pg_class c
+WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+ORDER BY c.relname`,
+  ordered: true,
+})
+
+/** Per-column privilege of a role on one table, e.g. which columns it may SELECT or UPDATE. */
+export const columnPrivilegesOf = (role: string, table: string, privilege: string) => ({
+  label: `which columns of "${table}" "${role}" may ${privilege}`,
+  sql: `RESET ROLE;
+SELECT column_name, has_column_privilege('${role}', '${table}', column_name, '${privilege}') AS allowed
+FROM information_schema.columns
+WHERE table_schema = 'public' AND table_name = '${table}'
+ORDER BY ordinal_position`,
+  ordered: true,
+})
+
+/** Login ability and superuser flag of the given roles. */
+export const rolesInfo = (...roles: string[]) => ({
+  label: `the roles ${roles.map((r) => `"${r}"`).join(', ')}`,
+  sql: `RESET ROLE;
+SELECT rolname, rolcanlogin, rolsuper
+FROM pg_roles
+WHERE rolname IN (${roles.map((r) => `'${r}'`).join(', ')})
+ORDER BY rolname`,
+  ordered: true,
+})

@@ -87,6 +87,20 @@ export default {
       check: { kind: 'result', matchColumnNames: true },
     },
     {
+      id: 'func-shipping-fee',
+      title: 'Clamped shipping fee',
+      prompt:
+        'Shipping costs **15% of the price**, but never less than **1.50** and never more than **2.50**. Show `title`, `price` and `shipping`, rounded to 2 decimals.',
+      hints: ['`greatest(x, 1.50)` raises x to at least 1.50; `least(x, 2.50)` caps it at 2.50.', '`round(least(greatest(price * 0.15, 1.50), 2.50), 2)`'],
+      solution: 'SELECT title, price, round(least(greatest(price * 0.15, 1.50), 2.50), 2) AS shipping\nFROM books;',
+      wrong: [
+        'SELECT title, price, round(greatest(price * 0.15, 1.50), 2) AS shipping FROM books;',
+        'SELECT title, price, round(least(price * 0.15, 2.50), 2) AS shipping FROM books;',
+      ],
+      check: { kind: 'result' },
+      explanation: 'A `CASE` with three branches gives the same result; `least(greatest(…))` is the compact idiom for clamping a value into a range.',
+    },
+    {
       id: 'func-fix-concat-null',
       title: 'Disappearing contact lines',
       variant: 'fix',

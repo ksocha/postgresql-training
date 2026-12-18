@@ -82,6 +82,80 @@ SELECT title, price FROM books ORDER BY price DESC LIMIT 5;
 
 Every query from the course works there too. The `page_views` table from Module 5 isn't in the file because it's generated; to recreate it, run the `CREATE TABLE` / `INSERT … generate_series` script from `content/page-views.ts`.
 
+## Using PostgreSQL from an application
+
+Sooner or later you'll query Postgres from code. Every language has a driver, and they all connect with the same details, often written as one **connection string**:
+
+```bash
+postgresql://user:password@localhost:5432/bookstore
+```
+
+### The one rule: pass values as parameters
+
+The most dangerous mistake is to build SQL by gluing user input into a string. Imagine a login form that does this:
+
+```sqlsyntax
+-- the app builds:  "SELECT * FROM customers WHERE email = '" + input + "'"
+-- the user types:  x' OR '1'='1
+SELECT * FROM customers WHERE email = 'x' OR '1'='1';   -- returns EVERY customer
+```
+
+The input closed the quote and added its own SQL. This is **SQL injection**, and it has caused countless data breaches. Even innocent input breaks such queries: an email like `o'brien@example.com` produces a syntax error.
+
+The fix is to never put values into the SQL text. Write **placeholders**, and pass the values separately; the driver sends them to the server apart from the query, so they can never be read as SQL.
+
+**Node.js** with [node-postgres](https://node-postgres.com/) (`npm install pg`) uses `$1`, `$2`, …:
+
+```javascript
+import pg from 'pg'
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL })
+
+const email = 'anna.nowak@example.com'   // e.g. from a form
+const res = await pool.query(
+  'SELECT first_name, last_name FROM customers WHERE email = $1',
+  [email],
+)
+console.log(res.rows)
+await pool.end()
+```
+
+**Python** with [psycopg](https://www.psycopg.org/psycopg3/) (`pip install "psycopg[binary]"`) uses `%s` — not to be confused with Python's own `%` formatting:
+
+```python
+import psycopg
+
+email = "anna.nowak@example.com"   # e.g. from a form
+with psycopg.connect("postgresql://postgres:secret@localhost:5432/bookstore") as conn:
+    rows = conn.execute(
+        "SELECT first_name, last_name FROM customers WHERE email = %s",
+        (email,),
+    ).fetchall()
+    print(rows)
+```
+
+Two more habits for real applications:
+
+- **Don't connect as `postgres`.** Create a role for the app with only the privileges it needs (see *Schemas, roles and privileges*). If the app is ever compromised, the damage stays limited.
+- **Keep the connection string out of the code** — in an environment variable or a secrets manager — so the password doesn't end up in version control.
+
+## Backups: pg_dump and pg_restore
+
+`pg_dump` writes a database to a file: its tables, data, indexes, views and functions. It takes a consistent snapshot, so it's safe to run while the database is in use.
+
+```bash
+# a plain SQL file: readable, restored with psql
+docker exec pg-course pg_dump -U postgres bookstore > bookstore-backup.sql
+
+# the "custom" format: compressed, restored with pg_restore
+docker exec pg-course pg_dump -U postgres -Fc bookstore > bookstore.dump
+
+# restore the custom dump into a new, empty database
+docker exec pg-course createdb -U postgres bookstore_copy
+docker exec -i pg-course pg_restore -U postgres -d bookstore_copy < bookstore.dump
+```
+
+(Without Docker, drop the `docker exec …` prefix and add `-h localhost`.) `pg_dump` covers one database; roles are stored at the server level, so back them up with `pg_dumpall --globals-only`. And a backup you've never restored is only a hope — try a restore now and then.
+
 ## Graphical tools
 
 If you prefer clicking to typing, connect a GUI client to `localhost`, port `5432`, user `postgres` and your password:
@@ -98,11 +172,17 @@ Even with a GUI, it pays to know `psql`: it's available on every server, and it'
 - `psql -h localhost -U postgres` connects; end SQL statements with `;`.
 - Meta-commands: `\l` databases, `\c db` connect, `\dt` tables, `\d name` describe, `\x` expanded, `\timing`, `\i file`, `\q` quit.
 - Load a SQL file with `psql -d db -f file.sql` (or `\i file.sql` inside psql).
+- From code, always pass values as **parameters** (`$1` in node-postgres, `%s` in psycopg) — never glue them into the SQL string (SQL injection).
+- Apps should connect with their own least-privilege role, with the connection string kept out of the code.
+- Back up with `pg_dump` (`-Fc` for the custom format) and restore with `psql` or `pg_restore`; `pg_dumpall --globals-only` saves roles.
 - GUI tools (pgAdmin, DBeaver) connect with host, port, user and password.
 
 ## Read more
 
 - [Tutorial: Getting started](https://www.postgresql.org/docs/current/tutorial-start.html)
 - [psql reference](https://www.postgresql.org/docs/current/app-psql.html)
+- [pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html) and [pg_restore](https://www.postgresql.org/docs/current/app-pgrestore.html)
+- [Backup and restore (chapter)](https://www.postgresql.org/docs/current/backup.html)
+- [OWASP: SQL injection prevention](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)
 - [The official Docker image](https://hub.docker.com/_/postgres)
 - [Downloads for all platforms](https://www.postgresql.org/download/)

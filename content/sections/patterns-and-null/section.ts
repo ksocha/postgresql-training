@@ -55,6 +55,17 @@ export default {
       check: { kind: 'result' },
     },
     {
+      id: 'regex-uppercase-email',
+      title: 'Emails that need cleaning',
+      prompt:
+        'Some customers typed their email with **capital letters**. List the `first_name` and `email` of every customer whose email contains **at least one uppercase letter**.',
+      hints: ['A regular expression can describe "one uppercase letter": `[A-Z]`.', '`WHERE email ~ \'[A-Z]\'` (the `~` operator is case-sensitive).'],
+      solution: "SELECT first_name, email\nFROM customers\nWHERE email ~ '[A-Z]';",
+      wrong: ["SELECT first_name, email FROM customers WHERE email ~* '[A-Z]';", "SELECT first_name, email FROM customers WHERE email LIKE '%A%';"],
+      check: { kind: 'result' },
+      explanation: "`~*` would ignore case and match every email. Another correct answer: `WHERE email <> lower(email)`.",
+    },
+    {
       id: 'null-no-phone',
       title: 'Missing phone numbers',
       prompt: 'Which customers have **no phone number**? Show `first_name`, `last_name` and `email`.',

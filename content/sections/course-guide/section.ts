@@ -24,7 +24,7 @@ export default {
       id: 'guide-hello',
       title: 'Say hello',
       prompt:
-        'Write a query that returns the text **`Hello, PostgreSQL!`** (exactly like that) in a single column.\n\nThen press **✓ Check answer**.',
+        'Write a query that returns the text **`Hello, PostgreSQL!`** (exactly like that) in a single column.\n\nThen press **Check answer**.',
       starter: "SELECT 'type something here';",
       hints: ['Text values in SQL go between **single quotes**: `\'like this\'`.', "Try: `SELECT 'Hello, PostgreSQL!';`"],
       solution: "SELECT 'Hello, PostgreSQL!';",

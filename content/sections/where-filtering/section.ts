@@ -6,14 +6,14 @@ export default {
   quiz: [
     {
       id: 'where-q1',
-      question: 'How many rows does this query return? (Remember how BETWEEN treats the boundaries.)',
+      question: 'Around this range, the book prices are `… 9.49, 9.99, 10.49, 10.99, 11.49 …` (one book at each price). How many rows does this query return?',
       code: 'SELECT title FROM books\nWHERE price BETWEEN 9.99 AND 10.99;',
       runCode: true,
       verify: { rows: 3 },
       options: [
         { text: '1', why: 'Only `10.49` is strictly between them — but BETWEEN includes both ends.' },
         { text: '3', correct: true, why: 'Right: 9.99 (Pride and Prejudice), 10.49 and 10.99 — the boundary values are included.' },
-        { text: '4', why: 'Run it and count: only three prices fall in the range 9.99–10.99 inclusive.' },
+        { text: '4', why: 'Only three prices fall in the range 9.99–10.99 inclusive: 9.99, 10.49 and 10.99.' },
       ],
     },
     {
@@ -77,6 +77,16 @@ export default {
         'SELECT title, published_year FROM books WHERE genre_id = 2 AND published_year > 1960 AND published_year < 1969;',
       ],
       check: { kind: 'result' },
+    },
+    {
+      id: 'where-apostrophe',
+      title: 'A title with an apostrophe',
+      prompt: "Show the `title`, `price` and `in_stock` of the book **His Master's Voice**. Mind the apostrophe in the title.",
+      hints: ['A single quote inside a text value is written twice.', "`WHERE title = 'His Master''s Voice'`"],
+      solution: "SELECT title, price, in_stock\nFROM books\nWHERE title = 'His Master''s Voice';",
+      wrong: ["SELECT title, price, in_stock FROM books WHERE title = 'His Masters Voice';", 'SELECT title, price, in_stock FROM books;'],
+      check: { kind: 'result' },
+      explanation: "`'His Master''s Voice'` is the standard way. `$$His Master's Voice$$` (dollar quoting) works too.",
     },
     {
       id: 'where-fix-precedence',

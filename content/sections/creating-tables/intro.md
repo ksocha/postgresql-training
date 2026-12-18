@@ -50,6 +50,8 @@ You never supply `product_id`; Postgres numbers the rows 1, 2, 3… for you.
 
 You'll also see the older `serial` type (`product_id serial PRIMARY KEY`) in many tutorials and existing databases. It does roughly the same; identity columns are the SQL-standard, recommended way today.
 
+Identity integers are the usual choice. Some tables use a **`uuid`** key instead (see *Data types*), with a default that generates it: `product_id uuid PRIMARY KEY DEFAULT gen_random_uuid()`.
+
 `NOT NULL` makes a value mandatory — more about it and other constraints in the next section.
 
 ## DEFAULT values
@@ -67,6 +69,26 @@ CREATE TABLE notes (
 INSERT INTO notes (body) VALUES ('Order more bookmarks');
 SELECT * FROM notes;
 ```
+
+## Generated columns
+
+A **generated column** is computed from other columns of the same row — you never write it yourself, so it can't get out of date:
+
+```sql
+CREATE TABLE order_lines (
+  line_id    integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  quantity   integer NOT NULL,
+  unit_price numeric(8,2) NOT NULL,
+  line_total numeric(10,2) GENERATED ALWAYS AS (quantity * unit_price) STORED
+);
+
+INSERT INTO order_lines (quantity, unit_price) VALUES (3, 4.50), (1, 19.99);
+SELECT * FROM order_lines;
+```
+
+- `STORED` computes the value when the row is written and keeps it on disk.
+- Without `STORED`, PostgreSQL 18+ makes a **virtual** column: computed each time it's read, taking no space.
+- The expression may use only columns of the same row and *immutable* functions — no `now()`, no subqueries.
 
 ## ALTER TABLE: changing a table
 
@@ -128,6 +150,8 @@ ORDER BY ordinal_position;
 - `CREATE TABLE name (col type options, …);` — use lowercase_with_underscores names.
 - Give every table a primary key; `integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY` auto-numbers rows (`serial` is the older way).
 - `DEFAULT value` fills a column when an INSERT doesn't mention it; `NOT NULL` makes it mandatory.
+- `col type GENERATED ALWAYS AS (expr) STORED` computes a column from others in the row; you can't write it directly.
+- A `uuid` key: `id uuid PRIMARY KEY DEFAULT gen_random_uuid()`.
 - `ALTER TABLE … ADD COLUMN / DROP COLUMN / RENAME COLUMN / ALTER COLUMN … TYPE | SET DEFAULT | SET NOT NULL / RENAME TO`.
 - `DROP TABLE [IF EXISTS] name;` deletes the table and its data.
 - `information_schema.columns` (or `\d table` in psql) shows a table's structure.
@@ -137,6 +161,7 @@ ORDER BY ordinal_position;
 - [Tutorial: Creating a New Table](https://www.postgresql.org/docs/current/tutorial-table.html)
 - [Table basics](https://www.postgresql.org/docs/current/ddl-basics.html)
 - [Default values](https://www.postgresql.org/docs/current/ddl-default.html)
+- [Generated columns](https://www.postgresql.org/docs/current/ddl-generated-columns.html)
 - [Identity columns](https://www.postgresql.org/docs/current/ddl-identity-columns.html)
 - [Modifying tables (ALTER TABLE)](https://www.postgresql.org/docs/current/ddl-alter.html)
 - [CREATE TABLE reference](https://www.postgresql.org/docs/current/sql-createtable.html)

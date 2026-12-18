@@ -93,6 +93,37 @@ export default {
       explanation: '`avg(quantity * unit_price)` would average *items*, not *orders* — the two-step query is essential here.',
     },
     {
+      id: 'sub-all-mystery',
+      title: 'Pricier than every mystery',
+      prompt: 'List the `title` and `price` of books that cost **more than every** Mystery book (`genre_id = 4`).',
+      hints: ['Compare with the whole list of Mystery prices: `price > ALL (SELECT …)`.', '`WHERE price > ALL (SELECT price FROM books WHERE genre_id = 4)`'],
+      solution: 'SELECT title, price\nFROM books\nWHERE price > ALL (SELECT price FROM books WHERE genre_id = 4);',
+      wrong: [
+        'SELECT title, price FROM books WHERE price > ANY (SELECT price FROM books WHERE genre_id = 4);',
+        'SELECT title, price FROM books WHERE price > (SELECT avg(price) FROM books WHERE genre_id = 4);',
+      ],
+      check: { kind: 'result' },
+      explanation: '`> ALL (subquery)` is the same as `> (SELECT max(price) …)`. `ALL` reads closer to the question, while `max` makes the intent explicit — both are fine.',
+    },
+    {
+      id: 'sub-lateral-latest',
+      title: 'Latest order per customer',
+      prompt:
+        'For each customer **who has placed an order**, show `first_name`, `last_name` and the `order_id` and `order_date` of their **most recent** order.',
+      hints: [
+        'Join each customer to a subquery that returns their newest order: `CROSS JOIN LATERAL ( … )`.',
+        'Inside: `SELECT o.order_id, o.order_date FROM orders o WHERE o.customer_id = c.customer_id ORDER BY o.order_date DESC LIMIT 1`.',
+      ],
+      solution:
+        'SELECT c.first_name, c.last_name, latest.order_id, latest.order_date\nFROM customers c\nCROSS JOIN LATERAL (\n  SELECT o.order_id, o.order_date\n  FROM orders o\n  WHERE o.customer_id = c.customer_id\n  ORDER BY o.order_date DESC\n  LIMIT 1\n) AS latest;',
+      wrong: [
+        'SELECT c.first_name, c.last_name, latest.order_id, latest.order_date\nFROM customers c\nCROSS JOIN LATERAL (\n  SELECT o.order_id, o.order_date FROM orders o\n  WHERE o.customer_id = c.customer_id\n  ORDER BY o.order_date\n  LIMIT 1\n) AS latest;',
+        'SELECT c.first_name, c.last_name, latest.order_id, latest.order_date\nFROM customers c\nLEFT JOIN LATERAL (\n  SELECT o.order_id, o.order_date FROM orders o\n  WHERE o.customer_id = c.customer_id\n  ORDER BY o.order_date DESC\n  LIMIT 1\n) AS latest ON true;',
+      ],
+      check: { kind: 'result' },
+      explanation: 'Without `ORDER BY` inside the subquery, `LIMIT 1` would return an arbitrary order. `LEFT JOIN LATERAL … ON true` would also list customers who never ordered, with NULLs.',
+    },
+    {
       id: 'sub-fix-not-in',
       title: 'The missing genre',
       variant: 'fix',

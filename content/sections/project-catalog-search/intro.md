@@ -4,7 +4,7 @@ You've just joined the bookstore's web team. The new online **catalog page** is 
 
 Work through the tasks in order — they get gradually harder. Before writing each query, take a moment to plan:
 
-1. **Which table** has the data? (Use the 🗺️ Schema.)
+1. **Which table** has the data? (Use the **Schema** button in the top bar.)
 2. **Which rows** should appear? → `WHERE`
 3. **Which columns**, and do any need computing or renaming? → select list, functions, `CASE`, `AS`
 4. **In what order**, and how many? → `ORDER BY`, `LIMIT`, `OFFSET`
