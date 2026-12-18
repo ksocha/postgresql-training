@@ -6,14 +6,14 @@ export default {
   quiz: [
     {
       id: 'func-q1',
-      question: 'What does this return for a book priced `14.99`?',
-      code: "SELECT CASE\n  WHEN 14.99 > 10 THEN 'A'\n  WHEN 14.99 > 14 THEN 'B'\n  ELSE 'C'\nEND AS band;",
+      question: 'This query puts a book priced `14.99` into a price band. Which band does it get?',
+      code: "SELECT CASE\n         WHEN price > 10 THEN 'standard'\n         WHEN price > 14 THEN 'premium'\n         ELSE 'budget'\n       END AS band\nFROM (SELECT 14.99 AS price) AS book;",
       runCode: true,
-      verify: { value: 'A' },
+      verify: { value: 'standard' },
       options: [
-        { text: '`A`', correct: true, why: 'Yes — CASE stops at the **first** true condition, even though the second one is also true.' },
-        { text: '`B`', why: 'The second condition is true too, but CASE never gets there: the first WHEN already matched.' },
-        { text: '`A` and `B`', why: 'CASE always returns exactly one value.' },
+        { text: '`standard`', correct: true, why: 'Yes — CASE stops at the **first** true condition. `14.99 > 10` is true, so it never checks `> 14`. Because of the order, no book can ever be `premium`: the narrower condition has to come first.' },
+        { text: '`premium`', why: '`14.99 > 14` is true, but CASE never gets there: the first WHEN (`> 10`) already matched.' },
+        { text: 'Both `standard` and `premium`', why: 'CASE always returns exactly one value per row: the THEN of the first WHEN that is true.' },
       ],
     },
     {

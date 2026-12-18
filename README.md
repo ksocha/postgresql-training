@@ -8,7 +8,7 @@ Requirements: Node.js 22.12 or newer.
 
 ```bash
 npm install
-npm run dev        # open the printed URL (usually http://localhost:5173)
+npm run dev        # open the printed URL (http://localhost:5199)
 ```
 
 Progress (solved exercises, quiz answers, your drafts) is stored in the browser's `localStorage`. Nothing is sent anywhere.
